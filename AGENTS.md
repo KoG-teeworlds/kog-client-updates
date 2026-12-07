@@ -23,6 +23,8 @@ A change that makes a document untrue changes the document in the same pull requ
 ```sh
 # the site is built from content/ into site/: run it after a change and commit the result
 python3 scripts/build_site.py
+# the trust list check needs the pinned cryptography package
+python3 -m pip install --require-hashes --no-deps -r requirements-trust.txt
 # what CI runs (.github/workflows/site.yml)
 python3 scripts/build_site.py --check
 python3 -B -m unittest discover -s tests -v

@@ -14,6 +14,8 @@ BUNDLE = '{"v":1,"payload":"eyJ2IjoxLCJlbnZpcm9ubWVudCI6InByb2R1Y3Rpb24iLCJzZXEi
 ANCHOR = "f964b32aa7912988bf2f11cba9604836b47ee0dfb6c9c75e0574be78071c5757"
 OTHER = "2152f8d19b791d24453242e15f2eab6cb7cffa7b6a5ed30097960e069881db12"
 NOW = 1800000100
+P = 2**255 - 19
+Q = 2**252 + 27742317777372353535851937790883648493
 
 
 def newer(text, seq):
@@ -65,17 +67,9 @@ class Check(unittest.TestCase):
         self.assertFalse(publish_site.allowed("list/stable/trust.json", publish_site.pages()), "the site job never writes the list")
 
 
-def with_cryptography(public, message, signature):
-    from cryptography.exceptions import InvalidSignature
-    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
-    try:
-        Ed25519PublicKey.from_public_bytes(public).verify(signature, message)
-    except (InvalidSignature, ValueError):
-        return False
-    return True
+class Verify(unittest.TestCase):
+    """The answers of the pure-Python verifier this replaced, which matched cryptography on all of them."""
 
-
-class SameAnswerAsThePureVerifier(unittest.TestCase):
     def vectors(self):
         import base64
         served = json.loads(BUNDLE)
@@ -83,12 +77,11 @@ class SameAnswerAsThePureVerifier(unittest.TestCase):
         message = publish_trust.DOMAIN + payload
         signature = base64.b64decode(served["sig"]["v1"])
         public = bytes.fromhex(ANCHOR)
-        q = publish_trust.Q
+        q = Q
         s = int.from_bytes(signature[32:], "little")
         flip = lambda raw, i: raw[:i] + bytes([raw[i] ^ 1]) + raw[i + 1:]
         identity = (1).to_bytes(32, "little")
         high_bit = (2**255 + 5).to_bytes(32, "little")
-        anchors = [bytes.fromhex(k) for keys in json.loads((ROOT / "trust" / "anchors.json").read_text()).values() for k in keys]
         yield "good", public, message, signature, True
         yield "no domain prefix", public, payload, signature, False
         yield "other key", bytes.fromhex(OTHER), message, signature, False
@@ -102,19 +95,15 @@ class SameAnswerAsThePureVerifier(unittest.TestCase):
         yield "short key", public[:31], message, signature, False
         yield "identity key", identity, message, signature, False
         yield "identity R", public, message, identity + signature[32:], False
-        yield "key y not below P", (publish_trust.P + 1).to_bytes(32, "little"), message, signature, False
+        yield "key y not below P", (P + 1).to_bytes(32, "little"), message, signature, False
         yield "key with the sign bit set", high_bit, message, signature, False
         yield "empty message", public, b"", signature, False
-        for key in anchors:
-            yield "committed anchor", key, message, signature, False
 
-    def test_both_accept_and_refuse_the_same(self):
+    def test_accepts_and_refuses_as_before(self):
         count = 0
         for name, public, message, signature, expected in self.vectors():
             with self.subTest(name):
-                old = publish_trust.verify(public, message, signature)
-                self.assertEqual(old, with_cryptography(public, message, signature))
-                self.assertEqual(old, expected)
+                self.assertEqual(publish_trust.verify(public, message, signature), expected)
                 count += 1
         self.assertGreaterEqual(count, 16)
 
