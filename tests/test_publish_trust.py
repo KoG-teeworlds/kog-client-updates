@@ -65,6 +65,60 @@ class Check(unittest.TestCase):
         self.assertFalse(publish_site.allowed("list/stable/trust.json", publish_site.pages()), "the site job never writes the list")
 
 
+def with_cryptography(public, message, signature):
+    from cryptography.exceptions import InvalidSignature
+    from cryptography.hazmat.primitives.asymmetric.ed25519 import Ed25519PublicKey
+    try:
+        Ed25519PublicKey.from_public_bytes(public).verify(signature, message)
+    except (InvalidSignature, ValueError):
+        return False
+    return True
+
+
+class SameAnswerAsThePureVerifier(unittest.TestCase):
+    def vectors(self):
+        import base64
+        served = json.loads(BUNDLE)
+        payload = base64.b64decode(served["payload"])
+        message = publish_trust.DOMAIN + payload
+        signature = base64.b64decode(served["sig"]["v1"])
+        public = bytes.fromhex(ANCHOR)
+        q = publish_trust.Q
+        s = int.from_bytes(signature[32:], "little")
+        flip = lambda raw, i: raw[:i] + bytes([raw[i] ^ 1]) + raw[i + 1:]
+        identity = (1).to_bytes(32, "little")
+        high_bit = (2**255 + 5).to_bytes(32, "little")
+        anchors = [bytes.fromhex(k) for keys in json.loads((ROOT / "trust" / "anchors.json").read_text()).values() for k in keys]
+        yield "good", public, message, signature, True
+        yield "no domain prefix", public, payload, signature, False
+        yield "other key", bytes.fromhex(OTHER), message, signature, False
+        yield "tampered message", public, flip(message, 30), signature, False
+        yield "tampered R", public, message, flip(signature, 0), False
+        yield "tampered S", public, message, flip(signature, 40), False
+        yield "S plus the group order", public, message, signature[:32] + (s + q).to_bytes(32, "little"), False
+        yield "S zero", public, message, signature[:32] + bytes(32), False
+        yield "short signature", public, message, signature[:63], False
+        yield "long signature", public, message, signature + b"\0", False
+        yield "short key", public[:31], message, signature, False
+        yield "identity key", identity, message, signature, False
+        yield "identity R", public, message, identity + signature[32:], False
+        yield "key y not below P", (publish_trust.P + 1).to_bytes(32, "little"), message, signature, False
+        yield "key with the sign bit set", high_bit, message, signature, False
+        yield "empty message", public, b"", signature, False
+        for key in anchors:
+            yield "committed anchor", key, message, signature, False
+
+    def test_both_accept_and_refuse_the_same(self):
+        count = 0
+        for name, public, message, signature, expected in self.vectors():
+            with self.subTest(name):
+                old = publish_trust.verify(public, message, signature)
+                self.assertEqual(old, with_cryptography(public, message, signature))
+                self.assertEqual(old, expected)
+                count += 1
+        self.assertGreaterEqual(count, 16)
+
+
 class Publish(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory()
