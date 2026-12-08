@@ -14,6 +14,8 @@ BUNDLE = '{"v":1,"payload":"eyJ2IjoxLCJlbnZpcm9ubWVudCI6InByb2R1Y3Rpb24iLCJzZXEi
 ANCHOR = "f964b32aa7912988bf2f11cba9604836b47ee0dfb6c9c75e0574be78071c5757"
 OTHER = "2152f8d19b791d24453242e15f2eab6cb7cffa7b6a5ed30097960e069881db12"
 NOW = 1800000100
+P = 2**255 - 19
+Q = 2**252 + 27742317777372353535851937790883648493
 
 
 def newer(text, seq):
@@ -63,6 +65,47 @@ class Check(unittest.TestCase):
         for name in publish_site.pages():
             self.assertNotEqual(name.split("/")[0], "list")
         self.assertFalse(publish_site.allowed("list/stable/trust.json", publish_site.pages()), "the site job never writes the list")
+
+
+class Verify(unittest.TestCase):
+    """The answers of the pure-Python verifier this replaced, which matched cryptography on all of them."""
+
+    def vectors(self):
+        import base64
+        served = json.loads(BUNDLE)
+        payload = base64.b64decode(served["payload"])
+        message = publish_trust.DOMAIN + payload
+        signature = base64.b64decode(served["sig"]["v1"])
+        public = bytes.fromhex(ANCHOR)
+        q = Q
+        s = int.from_bytes(signature[32:], "little")
+        flip = lambda raw, i: raw[:i] + bytes([raw[i] ^ 1]) + raw[i + 1:]
+        identity = (1).to_bytes(32, "little")
+        high_bit = (2**255 + 5).to_bytes(32, "little")
+        yield "good", public, message, signature, True
+        yield "no domain prefix", public, payload, signature, False
+        yield "other key", bytes.fromhex(OTHER), message, signature, False
+        yield "tampered message", public, flip(message, 30), signature, False
+        yield "tampered R", public, message, flip(signature, 0), False
+        yield "tampered S", public, message, flip(signature, 40), False
+        yield "S plus the group order", public, message, signature[:32] + (s + q).to_bytes(32, "little"), False
+        yield "S zero", public, message, signature[:32] + bytes(32), False
+        yield "short signature", public, message, signature[:63], False
+        yield "long signature", public, message, signature + b"\0", False
+        yield "short key", public[:31], message, signature, False
+        yield "identity key", identity, message, signature, False
+        yield "identity R", public, message, identity + signature[32:], False
+        yield "key y not below P", (P + 1).to_bytes(32, "little"), message, signature, False
+        yield "key with the sign bit set", high_bit, message, signature, False
+        yield "empty message", public, b"", signature, False
+
+    def test_accepts_and_refuses_as_before(self):
+        count = 0
+        for name, public, message, signature, expected in self.vectors():
+            with self.subTest(name):
+                self.assertEqual(publish_trust.verify(public, message, signature), expected)
+                count += 1
+        self.assertGreaterEqual(count, 16)
 
 
 class Publish(unittest.TestCase):
