@@ -1,24 +1,24 @@
 {
   "format": 2,
   "channel": "canary",
-  "sequence": 65,
-  "issued": 1797088014,
-  "expires": 1799680014,
-  "version": "0.1.0-canary.93",
+  "sequence": 66,
+  "issued": 1797089130,
+  "expires": 1799681130,
+  "version": "0.1.0-canary.94",
   "files": [],
   "platforms": {
     "linux-x86_64": {
       "client": {
-        "sha256": "48426281fe7fc91bc344fc5f88268c02358185463a63aeb174022174526d6f15",
+        "sha256": "18f2bb55cfa3e04275e3f625950baf33c965c914df1f6ea4c4b9f748c6f250b9",
         "size": 15218696,
-        "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-93/client-linux-x86_64-0.1.0-canary.93"
+        "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-94/client-linux-x86_64-0.1.0-canary.94"
       }
     },
     "win64": {
       "client": {
-        "sha256": "a0123cd88769f068eaf056a944d0c899953768351d89b457997987b40ebd0c13",
+        "sha256": "daacc5dae54e309e5faeb48cc66af72e7532b9882923e2c0d276f67d7bf51ccf",
         "size": 5385728,
-        "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-93/client-win64-0.1.0-canary.93.exe"
+        "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-94/client-win64-0.1.0-canary.94.exe"
       }
     }
   },
@@ -26,21 +26,21 @@
   "packages": [
     {
       "name": "KoG-Client-linux.tar.xz",
-      "sha256": "c68812223ce6ea0d52622bcf998d563fc286ed2759d4521e99df1db32fa56d50",
-      "size": 44638188,
-      "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-93/KoG-Client-linux.tar.xz"
+      "sha256": "6dfee86d9d5486c5d5e2fe4fe2cbac059f308419dcec9f3ebb401dac8e46fa9a",
+      "size": 44638540,
+      "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-94/KoG-Client-linux.tar.xz"
     },
     {
       "name": "KoG-Client-macOS.dmg",
-      "sha256": "14475386a52dcc3cbe814487e24d679bec8ed87a0273472d976c85f6dcdd1bc9",
-      "size": 54395171,
-      "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-93/KoG-Client-macOS.dmg"
+      "sha256": "6a645b50690913ef47d2dfe50f4a222e6e9e80a13544427a6c7ab11427351a59",
+      "size": 54395576,
+      "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-94/KoG-Client-macOS.dmg"
     },
     {
       "name": "KoG-Client-windows.zip",
-      "sha256": "efb126068ce7c1b68c4c5d556664bda2425942f346d80eaece88ae354ed5995a",
-      "size": 56082880,
-      "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-93/KoG-Client-windows.zip"
+      "sha256": "4c208e39d8d7d42beffdc0283b62c08ac8f1925b73371d31984b2a752c2108c6",
+      "size": 56082884,
+      "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-94/KoG-Client-windows.zip"
     }
   ]
 }
