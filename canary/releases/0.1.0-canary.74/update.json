@@ -1,0 +1,46 @@
+{
+  "format": 2,
+  "channel": "canary",
+  "sequence": 51,
+  "issued": 1797041548,
+  "expires": 1799633548,
+  "version": "0.1.0-canary.74",
+  "files": [],
+  "platforms": {
+    "linux-x86_64": {
+      "client": {
+        "sha256": "d49bcc441882d6b7240518e20f9cfe06ee65cfadaa871f2643bc55bd77a22a7a",
+        "size": 15218408,
+        "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-74/client-linux-x86_64-0.1.0-canary.74"
+      }
+    },
+    "win64": {
+      "client": {
+        "sha256": "e4f87d0d0658c234a35e821550924eded2cc0d9500984c3f149352658efa98c1",
+        "size": 5377024,
+        "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-74/client-win64-0.1.0-canary.74.exe"
+      }
+    }
+  },
+  "remove": [],
+  "packages": [
+    {
+      "name": "KoG-Client-linux.tar.xz",
+      "sha256": "be0be0588504ca2590e6add7ca22acdc727fc77325d63e6701aef457174c928a",
+      "size": 44641156,
+      "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-74/KoG-Client-linux.tar.xz"
+    },
+    {
+      "name": "KoG-Client-macOS.dmg",
+      "sha256": "afdabde9bd6bed401c0733aaab69a8db5527fb9ce262e0ba65aa81fa111bc3e8",
+      "size": 54362085,
+      "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-74/KoG-Client-macOS.dmg"
+    },
+    {
+      "name": "KoG-Client-windows.zip",
+      "sha256": "228eb9cb4e4417b462b94849832998baeaebccd71c3054e3e7c0f9999dadd8c3",
+      "size": 56079835,
+      "url": "https://github.com/KoG-teeworlds/kog-client/releases/download/canary-74/KoG-Client-windows.zip"
+    }
+  ]
+}
