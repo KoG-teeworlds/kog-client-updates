@@ -4,7 +4,9 @@
 usage: publish_trust.py CHANNEL FILE PUBLISHED
 CHANNEL is stable, canary or dev. FILE is the list as the website built it. It is published only if it is signed by a key in
 trust/anchors.json for the environment of the channel (a channel without a key publishes nothing), is for that environment,
-is not expired, and its sequence number is higher than the one already on the branch (a replay cannot roll the list back).
+is not expired, lives at most MAX_VALIDITY, and its sequence number is higher than the one already on the branch (a replay cannot
+roll the list back). The number of distinct anchors that must sign is QUORUM per environment (1 today: the website signs with one key; raise production to 2 together with a co-signing step). If the
+list already on the branch cannot be read, nothing is published until a person repairs it.
 Everything else in the checkout stays as it is: exit 1 for a change outside list/CHANNEL/trust.json.
 """
 import base64
@@ -17,6 +19,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 ENVIRONMENT = {"stable": "production", "canary": "canary", "dev": "dev"}
+QUORUM = {"production": 1, "canary": 1, "dev": 1}
+MAX_VALIDITY = 90 * 86400
 MAX_SIZE = 64 * 1024
 DOMAIN = b"kog-trust-bundle-v1\x00"
 P = 2**255 - 19
@@ -85,6 +89,7 @@ def check(channel, text, anchors, held_seq, now):
         document = json.loads(payload)
         signatures = {label: base64.b64decode(value, validate=True) for label, value in served["sig"].items()}
         environment, seq, expires = document["environment"], int(document["seq"]), int(document["expires_at"])
+        issued = int(document["issued_at"])
     except (ValueError, KeyError, TypeError, AttributeError):
         return False, "not a trust list", 0
     if served.get("v") != 1 or environment != ENVIRONMENT[channel]:
@@ -92,8 +97,11 @@ def check(channel, text, anchors, held_seq, now):
     keys = [bytes.fromhex(k) for k in anchors.get(environment, [])]
     if not keys:
         return False, "no anchor committed for " + environment, 0
-    if not any(verify(k, DOMAIN + payload, s) for k in keys for s in signatures.values()):
-        return False, "not signed by a committed anchor", 0
+    signed = sum(1 for k in set(keys) if any(verify(k, DOMAIN + payload, s) for s in signatures.values()))
+    if signed < QUORUM[environment]:
+        return False, "not signed by enough committed anchors", 0
+    if not issued < expires <= issued + MAX_VALIDITY:
+        return False, "lifetime too long", 0
     if now > expires:
         return False, "expired", 0
     if seq <= held_seq:
@@ -112,8 +120,9 @@ def publish(channel, file, published, anchors, now):
     if target.exists():
         try:
             held = int(json.loads(base64.b64decode(json.loads(target.read_text())["payload"]))["seq"])
-        except (ValueError, KeyError, TypeError):
-            held = 0
+        except (OSError, ValueError, KeyError, TypeError, AttributeError):
+            print("refused: the list on the branch cannot be read", file=sys.stderr)
+            return 1
     text = Path(file).read_text()
     ok, why, _ = check(channel, text, anchors, held, now)
     if not ok:
